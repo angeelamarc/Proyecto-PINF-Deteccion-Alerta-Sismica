@@ -85,6 +85,30 @@ final Path _trazadoProvincias = _trazadoDe(fronterasProvincias);
 // Pintor
 // ---------------------------------------------------------------------------
 
+/// Paleta del mapa: **color = antigüedad** (escala violeta de la maqueta
+/// aprobada, `Diseño/Pantalla principal/App_Sismos_ROA.html`) y
+/// **tamaño = magnitud**. La magnitud nunca cambia el color.
+({Color relleno, Color borde, int alfa}) paletaAntiguedad(double horas) => horas < 24
+    ? (relleno: const Color(0xFF5B21B6), borde: const Color(0xFF3B0764), alfa: 230)
+    : horas < 72
+        ? (relleno: const Color(0xFF8B5CF6), borde: const Color(0xFF4C1D95), alfa: 217)
+        : horas < 168
+            ? (relleno: const Color(0xFFC4B5FD), borde: const Color(0xFF5B21B6), alfa: 235)
+            : (relleno: const Color(0xFFDDD6FE), borde: const Color(0xFF8B5CF6), alfa: 235);
+
+/// Centro del mapa cuando la ficha enfoca un epicentro. Si el terremoto cae
+/// fuera de la ventana (Atlántico, Argelia profunda), la cámara se pega al
+/// borde **teniendo en cuenta lo que abarca el encuadre**: centrar en el borde
+/// dejaba media escena fuera y la vista previa salía en azul liso.
+Offset focoAjustado(Offset punto, Size lienzo, double escala) {
+  final e = escenaMapa;
+  final mx = lienzo.width / (2 * escala);
+  final my = lienzo.height / (2 * escala);
+  final x = e.width <= 2 * mx ? e.width / 2 : punto.dx.clamp(mx, e.width - mx);
+  final y = e.height <= 2 * my ? e.height / 2 : punto.dy.clamp(my, e.height - my);
+  return Offset(x, y);
+}
+
 /// Pinta el mapa en coordenadas de escena, en este orden: mar, rejilla de un
 /// grado, costa, límites administrativos, topónimos, estaciones, seísmos y el
 /// usuario. La vista (zoom y desplazamiento) no se toca aquí: la aplica el
@@ -116,14 +140,6 @@ class MapaPainter extends CustomPainter {
   Color get _reja =>
       dark ? const Color(0xFF16304B) : const Color(0xFFBFD3E2);
 
-  Color _edad(double h) => h < 24
-      ? const Color(0xFFDC2626)
-      : h < 72
-          ? const Color(0xFFF97316)
-          : h < 168
-              ? const Color(0xFFFACC15)
-              : const Color(0xFF94A3B8);
-
   void _texto(Canvas c, String t, Offset p, double fs, {Color? color}) {
     final tp = TextPainter(
         text: TextSpan(
@@ -145,21 +161,24 @@ class MapaPainter extends CustomPainter {
 
     // Escala efectiva: la de la vista o, en la ficha, la de un encuadre de
     // 1,6° de alto alrededor del epicentro.
+    final foco = focus == null
+        ? null
+        : focoAjustado(focus!, size, size.height / (1.6 * _pxPorGrado));
     final zoomFicha =
-        focus == null ? null : size.height / (1.6 * _pxPorGrado);
+        foco == null ? null : size.height / (1.6 * _pxPorGrado);
     final k = zoomFicha ?? escala;
     final fino = 1 / k;
 
     canvas.save();
-    if (focus != null) {
+    if (foco != null) {
       canvas.translate(size.width / 2, size.height / 2);
       canvas.scale(zoomFicha!);
-      canvas.translate(-focus!.dx, -focus!.dy);
+      canvas.translate(-foco.dx, -foco.dy);
       // El recorte va en coordenadas de escena (la cámara ya está aplicada), así
-      // que tiene que estar centrado en `focus`: puesto en (-focus.dx, -focus.dy)
+      // que tiene que estar centrado en `foco`: puesto en (-foco.dx, -foco.dy)
       // se desplazaba un cuadro entero y el mapa salía en blanco o descuadrado.
       canvas.clipRect(Rect.fromCenter(
-          center: focus!,
+          center: foco,
           width: size.width / zoomFicha,
           height: size.height / zoomFicha));
     } else {
@@ -270,26 +289,21 @@ class MapaPainter extends CustomPainter {
 
     for (final q in quakes.where((q) => estaEnMapa(q.lat, q.lon))) {
       final punto = proyectar(q.lat, q.lon);
+      // Tamaño = magnitud; color = antigüedad (escala violeta de la maqueta).
       final r = (3 + q.mag * 2.6) * fino;
-      final col = _edad(q.horas);
-      canvas.drawCircle(punto, r, Paint()..color = col.withAlpha(215));
+      final pal = paletaAntiguedad(q.horas);
+      canvas.drawCircle(punto, r, Paint()..color = pal.relleno.withAlpha(pal.alfa));
+      final borde = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5 * fino
+        ..color = pal.borde;
       if (q.revisado) {
-        canvas.drawCircle(
-            punto,
-            r,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.5 * fino
-              ..color = Colors.black54);
+        canvas.drawCircle(punto, r, borde);
       } else {
         // Sin revisar: aro discontinuo, como en la leyenda.
-        final trazo = Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5 * fino
-          ..color = Colors.black54;
         final bounds = Rect.fromCircle(center: punto, radius: r + 2 * fino);
         for (var i = 0; i < 12; i++) {
-          canvas.drawArc(bounds, i * math.pi / 6, math.pi / 12, false, trazo);
+          canvas.drawArc(bounds, i * math.pi / 6, math.pi / 12, false, borde);
         }
       }
       if (q.id == selId || focus != null) {
@@ -299,7 +313,7 @@ class MapaPainter extends CustomPainter {
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 1.5 * fino
-              ..color = col);
+              ..color = pal.borde);
       }
     }
 
