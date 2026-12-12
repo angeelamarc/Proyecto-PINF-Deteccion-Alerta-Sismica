@@ -5,9 +5,26 @@
 //   node prueba_local.mjs
 
 import { readFileSync } from 'node:fs';
+import { generateKeyPairSync } from 'node:crypto';
 import { revisar, condicionTopics, cuerpoAviso } from './src/index.js';
 
-const clave = readFileSync(process.env.CLAVE_PRUEBA_PEM ?? '/tmp/clave_prueba.pem', 'utf8');
+// Firma de mentira: si hay una clave en CLAVE_PRUEBA_PEM (o en /tmp) se usa;
+// si no, se genera una desechable en memoria. Así la prueba no depende de tener
+// nada preparado.
+function claveDePrueba() {
+  const ruta = process.env.CLAVE_PRUEBA_PEM ?? '/tmp/clave_prueba.pem';
+  try {
+    return readFileSync(ruta, 'utf8');
+  } catch {
+    return generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+    }).privateKey;
+  }
+}
+
+const clave = claveDePrueba();
 
 const almacen = new Map();
 const env = {

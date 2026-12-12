@@ -7,6 +7,11 @@
 // Qué NO hace: no guarda ni sirve datos sísmicos. La app los pide al ROA
 // directamente y los cachea en el móvil. Este Worker existe únicamente porque
 // firmar los push requiere la clave de servicio, que no puede ir en el APK.
+//
+// Piezas: `scheduled` (cron), `fetch` (ciclo manual con ?clave=), `revisar`
+// (descarga, compara y envía), `apuntarUltimo` (diagnóstico en KV, con tope de
+// escrituras) y el bloque de Firebase (JWT RS256 + HTTP v1).
+// Documentación completa: README.md de esta carpeta.
 
 // Cloudflare no permite que un Worker pida una IP pelada (error 1003): hay que
 // usar el nombre. alertes.roa.es resuelve a 150.214.94.17.

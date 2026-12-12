@@ -14,7 +14,8 @@ Proyecto de **Proyectos Informáticos de Ingeniería — PINF 2026**. Equipo **G
 ## Qué es y qué no es
 
 - **Es** una aplicación **informativa**: muestra los terremotos **ya ocurridos** y avisa
-  cuando aparece uno nuevo. Referencia de partida: la app de terremotos del IGN.
+  cuando aparece uno nuevo. Referencia de partida: la app de terremotos del IGN. Los avisos
+  los publica un Worker de Cloudflare; su funcionamiento está en `src/emisor/README.md`.
 - **NO es** un sistema de **alerta temprana**: no puede dar a entender que avisa antes de
   que llegue la sacudida (**RS-01**).
 
@@ -164,9 +165,23 @@ Notas que costaron tiempo:
 - **Quién los emite:** el Worker de Cloudflare de `src/emisor/` (cron cada minuto, estado en
   KV). No depende de que ningún ordenador esté encendido. La clave de servicio de Firebase
   vive como **secreto del Worker**, nunca en el repositorio ni en el APK (**RNF-16**).
+  Reglas, despliegue, cupos y diagnóstico: `src/emisor/README.md`.
 - **Avisos por zona (RF-17): sigue pendiente.** Requiere la rejilla de celdas y la posición
   del usuario; es una decisión de equipo. Hoy la zona filtra la lista, no los avisos. Las
   alternativas están en `docs/propuesta_notificaciones_topics.md`.
+
+## Documentación del código
+
+Los módulos llevan una cabecera al principio del fichero con su papel, y las clases y
+funciones públicas que no son evidentes tienen su *docstring*. Además:
+
+| Documento | Qué cuenta |
+|---|---|
+| `src/emisor/README.md` | **Avisos**: cuándo avisa, topics, despliegue del Worker, cupos y problemas. |
+| `src/frontend/MAPA.md` | Cómo está hecho el mapa (proyección, costa, capas, colores) y cómo tocarlo. |
+| `src/frontend/NOTIFICACIONES.md` | Comprobaciones de la primera prueba real de avisos. |
+| `docs/diseno_motor_avisos.md` | Diseño del motor de avisos del backend de pruebas. |
+| `docs/alta_firebase.md` | Alta del proyecto de Firebase y de la clave de servicio. |
 
 ## Retención de datos
 

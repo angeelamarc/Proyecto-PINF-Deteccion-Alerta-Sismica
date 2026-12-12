@@ -1,6 +1,8 @@
 # Notificaciones: comprobaciones que cuestan horas
 
 Notas de la primera prueba real de avisos, para no repetir el camino.
+El funcionamiento del emisor (reglas, topics, despliegue y cupos) está en
+[`../emisor/README.md`](../emisor/README.md).
 
 ## Cómo está montado
 
