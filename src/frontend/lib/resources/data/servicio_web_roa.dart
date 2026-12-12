@@ -1,3 +1,7 @@
+// Acceso a los datos. Con `sinServidor` (por defecto) se descarga directo del
+// ROA con `FuenteRoaDirecta`; si hay un backend configurado se pide a su
+// `/terremotos`. Las estaciones y el cuestionario siguen simulados porque el
+// ROA todavía no expone esos endpoints.
 import 'dart:convert';
 import 'dart:io' show Platform;
 

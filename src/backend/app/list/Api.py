@@ -1,3 +1,11 @@
+"""Servicio HTTP del backend (FastAPI) para pruebas locales.
+
+Expone la lista de terremotos y las alertas pendientes que calcula
+``logica.py``. Se arranca desde esta carpeta con ``uvicorn Api:app`` (por eso
+los imports son relativos al directorio y no al paquete). En producción el
+servicio de datos es el propio ROA: este backend solo hace falta para probar
+el motor de avisos y el envío a FCM sin depender del móvil.
+"""
 import threading
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware

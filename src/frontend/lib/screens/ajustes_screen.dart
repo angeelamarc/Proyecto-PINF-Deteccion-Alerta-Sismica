@@ -1,3 +1,5 @@
+// Ajustes: tema, umbral de magnitud de los avisos, servidor, borrado de caché
+// y texto legal. Cada cambio se aplica al `gestor` y reajusta la suscripción.
 import 'package:flutter/material.dart';
 import 'package:frontend/resources/domain/gestor_app.dart';
 import 'package:frontend/resources/models/modelos.dart';

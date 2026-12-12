@@ -1,3 +1,15 @@
+"""Bucle de datos del backend de pruebas.
+
+Descarga ``/api/ultimos`` del ROA cada minuto, compara con el historial en
+memoria (con copia en disco) y decide qué terremotos son novedad: los nuevos y
+los ya vistos que el ROA ha revisado con un cambio de magnitud apreciable
+(RF-20, :func:`_merece_reaviso`). Las novedades se encolan en
+``pendientes_notificar`` para ``GET /notificaciones`` y se envían a FCM a
+través de ``notificador.py``.
+
+No hay que confundirlo con el Worker de Cloudflare (``src/emisor``), que es el
+que avisa de verdad: este backend existe para desarrollo y pruebas.
+"""
 from terremoto import Terremoto
 import json
 import os

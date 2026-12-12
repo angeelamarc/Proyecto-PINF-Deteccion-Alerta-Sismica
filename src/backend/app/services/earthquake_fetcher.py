@@ -1,3 +1,9 @@
+"""Descarga de terremotos del ROA — **esbozo sin terminar**.
+
+Quedó de la primera estructura del backend y no se usa: el cliente real es
+:mod:`app.services.fuente_roa` (que sí conoce el JSON de ``/api/ultimos``).
+Se conserva solo como referencia de la idea original.
+"""
 import httpx
 
 ROA_URL = "La url del ROA cuando nos la den"

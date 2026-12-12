@@ -1,3 +1,4 @@
+// Menú lateral: accesos a información, consejos, glosario, ajustes y aviso legal.
 import 'package:flutter/material.dart';
 import 'package:frontend/layout/menu_option.dart';
 import 'package:frontend/layout/menu_header.dart';

@@ -1,3 +1,5 @@
+// Punto de entrada: arranca Firebase para los avisos, recupera la dirección
+// del servidor guardada y lanza la primera descarga antes de pintar la app.
 import 'package:flutter/material.dart';
 import 'package:frontend/app.dart';
 import 'package:frontend/resources/domain/gestor_app.dart';

@@ -1,3 +1,4 @@
+// Barra de navegación inferior (lista / mapa / ajustes).
 import 'package:flutter/material.dart';
 
 class MainBottomBar extends StatelessWidget {

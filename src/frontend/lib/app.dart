@@ -1,3 +1,6 @@
+// Raíz de la aplicación: tema (claro/oscuro/sistema) y rutas con nombre.
+// Las rutas que reciben argumentos (`/ficha`) sacan el terremoto de
+// `ModalRoute.settings.arguments`.
 import 'package:flutter/material.dart';
 import 'package:frontend/resources/domain/gestor_app.dart';
 import 'package:frontend/resources/models/modelos.dart';

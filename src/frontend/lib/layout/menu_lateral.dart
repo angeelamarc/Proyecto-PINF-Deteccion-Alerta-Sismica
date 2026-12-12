@@ -1,3 +1,4 @@
+// Menú lateral desplegable (Drawer) con sus opciones.
 import 'package:flutter/material.dart';
 import 'package:frontend/resources/theme/app_theme.dart';
 import 'package:frontend/layout/common_widgets.dart';

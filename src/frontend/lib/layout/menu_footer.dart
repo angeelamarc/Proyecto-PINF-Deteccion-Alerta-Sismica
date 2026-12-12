@@ -1,3 +1,4 @@
+// Pie del menú lateral: versión de la app y créditos del equipo.
 import 'package:flutter/material.dart';
 
 class MenuFooter extends StatelessWidget {

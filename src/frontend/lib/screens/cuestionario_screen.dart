@@ -1,3 +1,5 @@
+// Cuestionario «¿Lo has sentido?» (RF-21 a RF-23). Hoy el envío es simulado:
+// el ROA todavía no ha facilitado la dirección de recepción.
 import 'package:flutter/material.dart';
 import 'package:frontend/resources/domain/gestor_app.dart';
 import 'package:frontend/resources/models/modelos.dart';

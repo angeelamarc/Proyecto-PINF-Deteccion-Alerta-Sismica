@@ -1,3 +1,9 @@
+// Descarga directa del servicio del ROA, sin backend de por medio.
+//
+// Guarda la última respuesta y su ETag en `SharedPreferences`: si el ROA
+// contesta 304 se sirve la copia sin volver a descargar, y si falla la red se
+// devuelve la copia marcando `desactualizado` (RD-06). Nunca consulta al ROA
+// más de una vez cada 10 s aunque se fuerce la actualización.
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;

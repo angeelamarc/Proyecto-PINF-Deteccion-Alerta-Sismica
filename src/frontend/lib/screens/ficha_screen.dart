@@ -1,3 +1,5 @@
+// Ficha del terremoto: datos, estado de revisión (RF-14/RS-03), vista previa
+// del epicentro, compartir (RF-15) y acceso al cuestionario «¿Lo has sentido?».
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:frontend/resources/domain/gestor_app.dart';

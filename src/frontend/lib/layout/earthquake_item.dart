@@ -1,3 +1,4 @@
+// Fila de un terremoto en la lista: magnitud, zona, fecha y estado.
 import 'package:flutter/material.dart';
 
 class EarthquakeItem extends StatelessWidget {

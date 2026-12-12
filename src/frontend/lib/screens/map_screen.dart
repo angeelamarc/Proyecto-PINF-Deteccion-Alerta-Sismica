@@ -1,3 +1,6 @@
+// Pantalla del mapa: `InteractiveViewer` sobre la escena fija de `MapaPainter`,
+// selector de periodo propio, leyenda, estaciones y hoja con la ficha rápida
+// del epicentro tocado.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';

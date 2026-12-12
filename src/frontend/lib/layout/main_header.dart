@@ -1,4 +1,5 @@
 
+// Cabecera de la portada: emblema del ROA, título y acceso al menú.
 import 'package:flutter/material.dart';
 
 class MainHeader extends StatelessWidget {

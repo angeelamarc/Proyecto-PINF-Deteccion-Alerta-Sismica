@@ -1,3 +1,4 @@
+// Información sobre el ROA y su red sísmica, con enlace a su web (RF-24).
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:frontend/resources/legal_text.dart';

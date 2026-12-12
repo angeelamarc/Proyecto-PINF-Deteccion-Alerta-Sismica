@@ -1,3 +1,4 @@
+// Recomendaciones de actuación antes, durante y después de un sismo (RF-25).
 import 'package:flutter/material.dart';
 import 'package:frontend/layout/content_card.dart';
 

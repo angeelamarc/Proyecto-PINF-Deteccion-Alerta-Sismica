@@ -1,3 +1,6 @@
+// Estado global de la app (`ChangeNotifier`): datos descargados, filtros de la
+// lista, ajustes del usuario y suscripción a los avisos. Las pantallas escuchan
+// esta única instancia (`gestor`) en lugar de pasarse los datos entre ellas.
 import 'package:flutter/material.dart';
 import 'package:frontend/resources/models/modelos.dart';
 import 'package:frontend/resources/data/servicio_web_roa.dart';

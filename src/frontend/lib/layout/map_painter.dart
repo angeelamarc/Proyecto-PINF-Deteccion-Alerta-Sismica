@@ -1,3 +1,9 @@
+// Pintor del mapa: proyección equirectangular propia, costa y límites desde
+// polígonos del repo (sin teselas ni APIs de pago) y los epicentros.
+//
+// Codificación visual fijada por la maqueta aprobada (ver MAPA.md):
+// **color = antigüedad** (escala violeta) y **tamaño = magnitud**;
+// el aro discontinuo marca los eventos provisionales (RS-03).
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';

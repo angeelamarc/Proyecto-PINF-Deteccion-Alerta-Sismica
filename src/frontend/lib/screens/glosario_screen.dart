@@ -1,3 +1,4 @@
+// Glosario de términos sísmicos (RF-26).
 import 'package:flutter/material.dart';
 import 'package:frontend/layout/content_card.dart';
 

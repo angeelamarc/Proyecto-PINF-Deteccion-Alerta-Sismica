@@ -1,3 +1,6 @@
+// Piezas compartidas por las pantallas: `MagBadge` (magnitud con su escala de
+// color), chips de estado, y helpers de color y de hueco para la barra del
+// sistema (`huecoSistema`).
 import 'package:flutter/material.dart';
 import 'package:frontend/resources/theme/app_theme.dart';
 

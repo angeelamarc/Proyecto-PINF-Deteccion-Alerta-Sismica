@@ -1,3 +1,5 @@
+// Lista simple de terremotos. Usa el modelo heredado `resources/terremoto.dart`;
+// la lista real de la portada está en `screens/home_screen.dart`.
 import 'package:flutter/material.dart';
 import 'package:frontend/resources/terremoto.dart';
 

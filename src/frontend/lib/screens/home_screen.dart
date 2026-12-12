@@ -1,3 +1,5 @@
+// Portada: lista de terremotos con sus filtros (periodo, magnitud y zona),
+// aviso de datos desactualizados (RD-06) y entrada a la ficha.
 import 'package:flutter/material.dart';
 import 'package:frontend/resources/legal_text.dart';
 import 'package:frontend/resources/domain/gestor_app.dart';

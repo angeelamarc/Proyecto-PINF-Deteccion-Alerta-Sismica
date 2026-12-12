@@ -1,3 +1,5 @@
+// Tarjeta con título usada en las pantallas de contenido (consejos, glosario,
+// información del ROA).
 import 'package:flutter/material.dart';
 import 'package:frontend/resources/theme/app_theme.dart';
 

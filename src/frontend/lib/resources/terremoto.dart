@@ -1,3 +1,5 @@
+// Modelo heredado de la primera maqueta. NO usar en código nuevo: el modelo
+// real es `resources/models/modelos.dart` (el que habla con el ROA y el backend).
 class Terremoto {
 
   final String id;

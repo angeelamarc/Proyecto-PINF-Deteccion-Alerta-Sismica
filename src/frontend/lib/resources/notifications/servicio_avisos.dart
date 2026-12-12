@@ -1,3 +1,7 @@
+// Avisos push con Firebase: pide permiso, obtiene el token del dispositivo y
+// mantiene la suscripción a los topics de magnitud (`mg_mayor_N`) según los
+// ajustes. La app no envía nada: el aviso lo publica el Worker de Cloudflare
+// (ver `src/emisor/README.md`).
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';

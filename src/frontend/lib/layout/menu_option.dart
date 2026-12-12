@@ -1,3 +1,4 @@
+// Una opción del menú lateral: icono, título, subtítulo y flecha.
 import 'package:flutter/material.dart';
 
 class MenuOption extends StatelessWidget {

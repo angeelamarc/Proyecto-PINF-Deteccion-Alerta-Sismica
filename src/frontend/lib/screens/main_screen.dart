@@ -1,3 +1,4 @@
+// Contenedor principal: cabecera, contenido de cada pestaña y barra inferior.
 import 'package:flutter/material.dart';
 import 'package:frontend/layout/main_header.dart';
 import 'package:frontend/layout/main_bottom_bar.dart';

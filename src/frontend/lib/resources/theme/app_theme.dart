@@ -1,3 +1,6 @@
+// Tema de la app: paleta azul/blanco tomada del Ministerio de Defensa (RF-28) y
+// variantes clara y oscura (RNF-06). `mutedOf`, `cardOf` y compañía viven aquí
+// para que las pantallas no repitan colores.
 import 'package:flutter/material.dart';
 import 'package:frontend/resources/models/modelos.dart';
 import 'package:frontend/resources/domain/gestor_app.dart';

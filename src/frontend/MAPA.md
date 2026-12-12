@@ -154,17 +154,21 @@ administrativos** → nombres (ESPAÑA, MARRUECOS, ARGELIA, Mar Mediterráneo,
 Océano Atlántico, Golfo de Cádiz, y las comunidades al acercarse) → estaciones
 (triángulos, demo) → seísmos → usuario.
 
-Los seísmos se colorean por antigüedad, igual que la leyenda:
+Los seísmos se colorean **solo** por antigüedad, con la escala violeta de la
+maqueta aprobada (`Diseño/Pantalla principal/App_Sismos_ROA.html`), y el tamaño
+crece con la magnitud. La magnitud nunca cambia el color:
 
-| Edad | Color |
-|---|---|
-| < 24 h | `#DC2626` rojo |
-| < 72 h | `#F97316` naranja |
-| < 168 h | `#FACC15` amarillo |
-| más | `#94A3B8` gris |
+| Edad | Relleno | Borde |
+|---|---|---|
+| < 24 h | `#5B21B6` | `#3B0764` |
+| < 72 h | `#8B5CF6` | `#4C1D95` |
+| < 168 h | `#C4B5FD` | `#5B21B6` |
+| más | `#DDD6FE` | `#8B5CF6` |
 
 El radio crece con la magnitud (`3 + mag * 2,6`). Revisado = aro continuo;
-provisional = aro discontinuo de 12 arcos, como en la leyenda.
+provisional = aro discontinuo de 12 arcos, con el borde de su tramo de edad.
+La paleta vive en `paletaAntiguedad()` y tiene test propio
+(`test/mapa_colores_test.dart`).
 
 ## 7. Controles, periodo y barra del sistema
 

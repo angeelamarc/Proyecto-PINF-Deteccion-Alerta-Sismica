@@ -1,3 +1,4 @@
+// Cabecera del menú lateral con la identidad del proyecto.
 import 'package:flutter/material.dart';
 
 class MenuHeader extends StatelessWidget {
