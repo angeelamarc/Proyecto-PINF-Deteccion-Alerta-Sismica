@@ -12,10 +12,6 @@ workflows:
         script: |
           cd src/frontend
           flutter pub get
-      - name: Instalar CocoaPods
-        script: |
-          cd src/frontend/ios
-          pod install
       - name: Compilar iOS sin firma
         script: |
           cd src/frontend
