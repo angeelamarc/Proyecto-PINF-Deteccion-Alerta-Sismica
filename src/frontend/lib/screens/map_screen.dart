@@ -11,6 +11,51 @@ import 'package:frontend/layout/common_widgets.dart';
 import 'package:frontend/resources/navigation.dart';
 import 'package:frontend/layout/map_painter.dart';
 
+// Pintor del aro de estado: círculo completo si el terremoto está revisado,
+// 12 arcos (como en el mapa) si es provisional.
+class _AroPainter extends CustomPainter {
+  final bool discontinuo;
+  final Color color;
+  const _AroPainter({required this.discontinuo, required this.color});
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 2;
+    if (discontinuo) {
+      final step = 2 * math.pi / 12;
+      final arc = step * 0.5;
+      for (int i = 0; i < 12; i++) {
+        canvas.drawArc(
+            Rect.fromCircle(center: center, radius: radius), i * step, arc,
+            false, paint);
+      }
+    } else {
+      canvas.drawCircle(center, radius, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _AroPainter old) =>
+      old.discontinuo != discontinuo || old.color != color;
+}
+
+Widget _punto(BuildContext context, bool discontinuo, String texto) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      CustomPaint(
+        size: const Size(14, 14),
+        painter: _AroPainter(
+            discontinuo: discontinuo, color: mutedOf(context)),
+      ),
+      const SizedBox(width: 6),
+      Text(texto, style: const TextStyle(fontSize: 11)),
+    ],
+  );
+
 class MapaPage extends StatefulWidget {
   const MapaPage({super.key});
   @override
@@ -303,8 +348,9 @@ class _MapaPageState extends State<MapaPage> {
         child: Icon(icono, size: 20),
       );
 
+
   Widget _leyendaAbierta(BuildContext context) {
-    Widget fila(Color c, String t) => Padding(
+   Widget fila(Color c, String t) => Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Container(width: 10, height: 10, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
@@ -333,6 +379,12 @@ class _MapaPageState extends State<MapaPage> {
         const Text('Magnitud', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [aro(8), aro(14), aro(22)]),
+        const SizedBox(height: 10),
+        const Text('Estado', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        _punto(context, false, 'Revisado'),
+        const SizedBox(width: 14),
+        _punto(context, true, 'Provisional'),
       ]),
     );
   }
