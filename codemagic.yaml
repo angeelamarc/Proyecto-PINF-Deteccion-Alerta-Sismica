@@ -1,0 +1,30 @@
+workflows:
+  ios-sin-firma:
+    name: Build iOS sin firma (.ipa)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Instalar dependencias de Flutter
+        script: |
+          cd src/frontend
+          flutter pub get
+      - name: Instalar CocoaPods
+        script: |
+          cd src/frontend/ios
+          pod install
+      - name: Compilar iOS sin firma
+        script: |
+          cd src/frontend
+          flutter build ios --release --no-codesign
+      - name: Empaquetar archivo .ipa
+        script: |
+          cd src/frontend/build/ios/iphoneos
+          mkdir -p Payload
+          cp -r Runner.app Payload/
+          zip -r -9 app_ios.ipa Payload
+    artifacts:
+      - src/frontend/build/ios/iphoneos/app_ios.ipa
