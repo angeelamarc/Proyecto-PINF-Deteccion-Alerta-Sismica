@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/resources/domain/gestor_app.dart';
 import 'package:frontend/resources/location/servicio_ubicacion.dart';
 import 'package:frontend/resources/models/modelos.dart';
+import 'package:frontend/screens/ficha_screen.dart';
 
 /// Proveedor falso: devuelve lo que le digamos, sin GPS ni diálogos.
 class _Falso implements ProveedorUbicacion {
@@ -81,6 +83,27 @@ void main() {
       for (final e in EstadoUbicacion.values) {
         expect(textoEstadoUbicacion(e), isNotEmpty);
       }
+    });
+  });
+
+  group('ficha y distancia (RF-13)', () {
+    testWidgets('la distancia aparece solo si hay ubicación', (tester) async {
+      final q = _quakeEn(36.4630, -6.1980); // San Fernando
+      gestor
+        ..config.ubicacion = false
+        ..posicionUsuario = null;
+      await tester.pumpWidget(MaterialApp(home: FichaPage(q)));
+      await tester.pump();
+      expect(find.textContaining('de tu ubicación'), findsNothing);
+
+      gestor
+        ..config.ubicacion = true
+        ..posicionUsuario =
+            PosicionUsuario(40.4168, -3.7038, DateTime.now()); // Madrid
+      await tester.pumpWidget(MaterialApp(home: FichaPage(q)));
+      await tester.pump();
+      expect(find.textContaining('de tu ubicación'), findsOneWidget);
+      expect(find.textContaining('490'), findsOneWidget);
     });
   });
 }

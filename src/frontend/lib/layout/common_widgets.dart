@@ -17,12 +17,17 @@ class MagBadge extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(color: n.bg, borderRadius: BorderRadius.circular(size * .2)),
       alignment: Alignment.center,
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+      // FittedBox: con fuentes grandes (o la fuente de los tests) el número y
+      // el tipo no caben en el cuadro y desbordaban. Así se escalan.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(mag.toStringAsFixed(1),
             style: TextStyle(
                 color: n.fg, fontSize: size * .36, fontWeight: FontWeight.w800, height: 1.1)),
         Text(tipo, style: TextStyle(color: n.fg, fontSize: size * .18, fontWeight: FontWeight.w600)),
       ]),
+      ),
     );
   }
 }

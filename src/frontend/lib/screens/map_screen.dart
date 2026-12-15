@@ -453,6 +453,13 @@ class _MapaPageState extends State<MapaPage> {
                 const SizedBox(height: 4),
                 Text('${fFecha(vista(q))} · ${fHora(vista(q))} · Prof. ${fProf(q.prof)}',
                     style: TextStyle(fontSize: 13, color: mutedOf(context))),
+                // RF-13: distancia al epicentro, solo si el usuario dio la ubicación.
+                if (gestor.distanciaKm(q) case final d?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text('A ${fDist(d)} de ti',
+                        style: const TextStyle(fontSize: 12.5, color: azul)),
+                  ),
               ]),
             ),
           ]),
