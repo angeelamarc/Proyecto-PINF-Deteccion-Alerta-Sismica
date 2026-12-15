@@ -16,6 +16,7 @@ import os
 import threading
 import time
 from datetime import datetime, timezone
+from dataclasses import asdict
 
 import requests
 
@@ -38,11 +39,17 @@ URL_SERVICIO = f"http://{IP}:{PUERTO}/api/ultimos"
 # 60 s por defecto; se puede ajustar con la variable de entorno INTERVALO_SEGUNDOS.
 INTERVALO_SEGUNDOS = int(os.getenv("INTERVALO_SEGUNDOS", "60"))
 ARCHIVO_COPIA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "copia_eventos.json")  # CAMBIO: ruta junto a este archivo, no depende de desde dónde se ejecute      # NUEVO: copia en disco para no perder datos al reiniciar
+# True  -> al arrancar se vacía la copia (arranque limpio: no se avisa de nada
+#          ocurrido mientras el programa estaba apagado).
+# False -> al arrancar se recupera la copia anterior.
+VACIAR_COPIA_AL_ARRANCAR = True
 
 # ---------------------------------------------------------------------------
 # 1. MEMORIA
 # ---------------------------------------------------------------------------
-ids_vistos = set()          # ids de los terremotos que ya conocemos
+# Un único diccionario {id: Terremoto}: buscar un terremoto es un paso, sin
+# recorrer el historial entero.
+vistos = {}
 historial = []              # lista de Terremoto, del más reciente al más antiguo
 pendientes_notificar = []   # terremotos nuevos que aún no se han entregado como notificación
 eventos_crudos = {}         # NUEVO: {id: json original}, solo sirve para guardar la copia en disco
@@ -59,13 +66,18 @@ stale_origen = False
 # ---------------------------------------------------------------------------
 # 2. FUNCIONES
 # ---------------------------------------------------------------------------
-def _posicion_en_historial(identificador: str) -> int:
-    """NUEVO: devuelve la posición de un terremoto en 'historial' (o -1 si no está)."""
-    for i, terremoto in enumerate(historial):
-        if terremoto.identificador == identificador:
-            return i
-    return -1
+def crear_aviso(terremoto: Terremoto, motivo: str, magnitud_anterior: float | None = None) -> dict:
+    """Crea el aviso que se entrega en /notificaciones.
 
+    Es el terremoto con dos líneas extra al principio, fáciles de leer por otros programas:
+      "motivo": "nuevo"  o  "magnitud_modificada"
+      "magnitud_anterior": la magnitud de antes (None si el terremoto es nuevo)
+    """
+    return {
+        "motivo": motivo,
+        "magnitud_anterior": magnitud_anterior,
+        **asdict(terremoto),
+    }
 
 def _merece_reaviso(anterior: Terremoto, nuevo: Terremoto) -> bool:
     """RF-20: solo se reavisa si el evento se revisó **y** la magnitud cambió
@@ -96,65 +108,67 @@ def _avisar(terremoto: Terremoto) -> None:
 def procesar_terremotos(datos_json: list[dict]) -> list[Terremoto]:
     global primera_carga_hecha
     novedades = []        # nuevos + los revisados con cambio apreciable
+    avisos = []           # lo mismo, pero en forma de aviso para /notificaciones
     hubo_cambios = False  # cualquier cambio, aunque no merezca notificación
     hay_que_avisar = False
 
+    # Si un mismo id sale dos veces en la misma respuesta, nos quedamos con el
+    # más reciente (campo "updated"; si empatan, el último de la lista).
+    unicos = {}
+    for dato in datos_json:
+        if not isinstance(dato, dict) or "id" not in dato:
+            print("Evento ignorado por error: no tiene id")
+            continue
+        previo = unicos.get(dato["id"])
+        if previo is None or (dato.get("updated") or "") >= (previo.get("updated") or ""):
+            unicos[dato["id"]] = dato
+
     with candado:
-        for dato_crudo in datos_json:
-            # CAMBIO: la clase tiene el método desde_evento (antes se llamaba desde_resumen, que no existe)
+        for id_, dato_crudo in unicos.items():
+            # Si el json es idéntico al que ya teníamos, el resultado sería el
+            # mismo: ni se convierte.
+            if eventos_crudos.get(id_) == dato_crudo:
+                continue
+
             try:
                 terremoto = Terremoto.desde_evento(dato_crudo)
             except Exception as error:
-                # NUEVO: un evento mal formado no debe romper todos los demás
+                # un evento mal formado no debe romper todos los demás
                 print(f"Evento ignorado por error: {error}")
                 continue
 
-            id_ = terremoto.identificador
+            anterior = vistos.get(id_)
 
-            if id_ not in ids_vistos:
+            if anterior is None:
                 # --- Terremoto NUEVO ---
-                ids_vistos.add(id_)
-                historial.append(terremoto)
-                eventos_crudos[id_] = dato_crudo
                 novedades.append(terremoto)
+                avisos.append(crear_aviso(terremoto, "nuevo"))
                 hubo_cambios = True
-                continue
-
-            # --- Ya lo conocíamos: ¿ha cambiado algo? ---
-            posicion = _posicion_en_historial(id_)
-            if posicion == -1:
-                # Incoherencia: está en ids_vistos pero no en historial. Se añade
-                # en vez de tocar historial[-1], que sería otro terremoto.
-                historial.append(terremoto)
-                eventos_crudos[id_] = dato_crudo
-                novedades.append(terremoto)
-                hubo_cambios = True
-                continue
-
-            anterior = historial[posicion]
-            if terremoto != anterior:  # la clase Terremoto compara todos sus campos
-                historial[posicion] = terremoto
-                eventos_crudos[id_] = dato_crudo
+            elif terremoto != anterior:
+                # --- Ya lo conocíamos y algo ha cambiado ---
                 hubo_cambios = True
                 # RF-20: no se avisa ante cualquier retoque, solo ante un cambio
                 # apreciable de magnitud en un evento revisado.
                 if _merece_reaviso(anterior, terremoto):
                     novedades.append(terremoto)
+                    avisos.append(crear_aviso(terremoto, "magnitud_modificada", anterior.magnitud))
 
-        # NUEVO: mantener el historial ordenado, el más reciente primero
-        historial.sort(key=lambda t: t.fechaHoraUTC, reverse=True)
+            vistos[id_] = terremoto
+            eventos_crudos[id_] = dato_crudo
 
-        # NUEVO: la primera vez que se cargan datos se guardan en silencio;
+        # Solo se reordena y se guarda en disco si hubo cambios.
+        if hubo_cambios:
+            historial[:] = sorted(vistos.values(), key=lambda t: t.fechaHoraUTC, reverse=True)
+            guardar_copia()
+
+        # La primera vez que se cargan datos se guardan en silencio;
         # si no, llegarían decenas de notificaciones antiguas de golpe.
         if primera_carga_hecha:
-            pendientes_notificar.extend(novedades)
+            pendientes_notificar.extend(avisos)
             hay_que_avisar = True
         else:
             primera_carga_hecha = True
             novedades = []
-
-        if hubo_cambios:
-            guardar_copia()
 
     # Fuera del candado: el envío a FCM puede tardar y no debe bloquear /terremotos.
     if hay_que_avisar:
@@ -162,7 +176,6 @@ def procesar_terremotos(datos_json: list[dict]) -> list[Terremoto]:
             _avisar(terremoto)
 
     return novedades
-
 
 def descargar_datos() -> dict | None:
     try:
@@ -256,6 +269,26 @@ def cargar_copia():
     except Exception as error:
         print(f"No se pudo cargar la copia: {error}")
 
+def vaciar_copia():
+    """Vacía el archivo de copia y la memoria.
+
+    La siguiente lectura se guarda en silencio (como la primera vez), así que no
+    se notifica nada falso. Api.py la llama al arrancar si VACIAR_COPIA_AL_ARRANCAR
+    es True, pero se puede llamar cuando se quiera.
+    """
+    global primera_carga_hecha, ultima_lectura, desactualizado, stale_origen
+    with candado:
+        vistos.clear()
+        eventos_crudos.clear()
+        historial.clear()
+        pendientes_notificar.clear()
+        primera_carga_hecha = False
+        # Sin datos no hay frescura que presumir (RD-06): estado() dará stale
+        # hasta que haya una lectura buena.
+        ultima_lectura = None
+        desactualizado = False
+        stale_origen = False
+        guardar_copia()  # con eventos_crudos vacío escribe una lista vacía: []
 
 def bucle_automatico():
     """NUEVO: se ejecuta en segundo plano y revisa el origen cada X segundos."""

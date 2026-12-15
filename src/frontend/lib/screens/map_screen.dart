@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:frontend/resources/domain/gestor_app.dart';
 import 'package:frontend/resources/models/modelos.dart';
+import 'package:frontend/resources/location/servicio_ubicacion.dart';
 import 'package:frontend/resources/theme/app_theme.dart';
 import 'package:frontend/layout/common_widgets.dart';
 import 'package:frontend/resources/navigation.dart';
@@ -143,6 +144,13 @@ class _MapaPageState extends State<MapaPage> {
     return Rect.fromPoints(a, b);
   }
 
+  /// Dónde dibujar al usuario, o `null` si no hay posición o cae fuera del mapa.
+  Offset? _puntoUsuario() {
+    final p = gestor.posicionUsuario;
+    if (!gestor.config.ubicacion || p == null || !estaEnMapa(p.lat, p.lon)) return null;
+    return proyectar(p.lat, p.lon);
+  }
+
   /// Zoom manteniendo quieto el centro de la pantalla.
   void _zoom(double factor) {
     final pantalla = _encuadre;
@@ -155,6 +163,46 @@ class _MapaPageState extends State<MapaPage> {
       ..translate(centro.dx, centro.dy)
       ..scale(objetivo / actual)
       ..translate(-centro.dx, -centro.dy);
+  }
+
+  /// Pone el punto `p` (coordenadas de la escena) en el centro de la pantalla
+  /// con la escala dada. Es la misma construcción que `_encajar`.
+  void _centrarEn(Offset p, double escala) {
+    final pantalla = _encuadre;
+    if (pantalla == null) return;
+    _vista.value = Matrix4.identity()
+      ..translate(pantalla.width / 2 - p.dx * escala, pantalla.height / 2 - p.dy * escala)
+      ..scale(escala);
+  }
+
+  /// Botón «Mi ubicación» (RF-09). Si aún no hay posición, la pide: el usuario
+  /// acaba de tocar el botón, así que es el momento de preguntar el permiso.
+  Future<void> _irAMiUbicacion() async {
+    final mensajes = ScaffoldMessenger.of(context);
+    var pos = gestor.posicionUsuario;
+    if (!gestor.config.ubicacion || pos == null) {
+      final estado = await gestor.activarUbicacion();
+      if (!mounted) return;
+      if (estado != EstadoUbicacion.disponible) {
+        mensajes.showSnackBar(SnackBar(
+          content: Text(textoEstadoUbicacion(estado)),
+          action: estado == EstadoUbicacion.permisoBloqueado
+              ? SnackBarAction(label: 'Ajustes', onPressed: gestor.proveedorUbicacion.abrirAjustes)
+              : null,
+        ));
+        return;
+      }
+      pos = gestor.posicionUsuario;
+    }
+    if (pos == null) return;
+    if (!estaEnMapa(pos.lat, pos.lon)) {
+      mensajes.showSnackBar(const SnackBar(
+          content: Text('Estás fuera de la zona que cubre el mapa del ROA.')));
+      return;
+    }
+    // Se acerca, pero sin alejarse si el usuario ya estaba más cerca.
+    _centrarEn(proyectar(pos.lat, pos.lon), math.max(_escala, 6.0));
+    setState(() {});
   }
 
   /// El toque llega ya en coordenadas de la escena, así que el zoom no lo
@@ -218,7 +266,7 @@ class _MapaPageState extends State<MapaPage> {
                           painter: MapaPainter(quakes, gestor.estaciones, estaciones, dark,
                               selId: sel?.id,
                               escala: _escala,
-                              usuario: null,
+                              usuario: _puntoUsuario(),
                               verLimites: _limites),
                         ),
                       ),
@@ -270,10 +318,7 @@ class _MapaPageState extends State<MapaPage> {
               backgroundColor: cardOf(context),
               foregroundColor: azul,
               tooltip: 'Mi ubicación',
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('La ubicación real del dispositivo todavía no está integrada en esta versión.')));
-              },
+              onPressed: _irAMiUbicacion,
               child: const Icon(Icons.my_location),
             ),
           ),

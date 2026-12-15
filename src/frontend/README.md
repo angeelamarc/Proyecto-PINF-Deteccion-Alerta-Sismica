@@ -76,6 +76,22 @@ Dos cosas que cuestan horas la primera vez: con la app en primer plano FCM no
 pinta nada, y MIUI mata la app en segundo plano si no se le quita la restricción
 de batería. Está todo en **[NOTIFICACIONES.md](NOTIFICACIONES.md)**.
 
+## Ubicación del usuario
+
+Opcional (RF-09, RF-13). Se activa con el interruptor de **Ajustes** o con el botón
+«Mi ubicación» del mapa; hasta entonces no se pide ningún permiso.
+
+- Android pide solo `ACCESS_COARSE_LOCATION` (aproximada) y la lectura es de
+  precisión baja: basta para «a 120 km» y se pide lo mínimo.
+- La posición vive solo en memoria (`GestorApp.posicionUsuario`): no se guarda en
+  disco, no se envía, y al apagar el interruptor se borra (RNF-13).
+- La distancia se calcula en el móvil con la fórmula de haversine
+  (`distanciaEntreKm`).
+- El código está en `lib/resources/location/servicio_ubicacion.dart`; las pruebas
+  usan un proveedor falso (`test/ubicacion_test.dart`).
+
+Tras añadir la dependencia hay que ejecutar `flutter pub get`.
+
 ## Documentos de este directorio
 
 - [MAPA.md](MAPA.md) — cómo está hecho el mapa: proyección, costa, zoom.
