@@ -17,3 +17,5 @@ htmlcov/
 
 # Respaldos locales (puntos de undo)
 .undo/
+
+copia_eventos.json

@@ -1,87 +1,132 @@
 =====================================================================
  GUIA DE USO - logica.py y Api.py
 =====================================================================
- 
+
 ARRANCAR
 --------
-1) En logica.py rellenar IP y PUERTO (solo la IP, sin "http://";
+1) En logica.py comprobar IP y PUERTO (solo la IP, sin "http://";
    el puerto entre comillas).
-2) Ejecutar:  uvicorn Api:app --reload
+2) Desde esta carpeta (app/list/) ejecutar:  uvicorn Api:app --reload
 3) Probar en el navegador:  http://127.0.0.1:8000/docs
- 
+
 Al arrancar, el servicio lee el servidor externo cada 60 segundos
 (configurable) por su cuenta. Debe estar encendido todo el rato para
 detectar terremotos nuevos. El ROA pide no consultar mas de una vez
 por minuto (RNF-09), de ahi el valor por defecto.
- 
- 
+
+Arranque limpio
+  En logica.py:  VACIAR_COPIA_AL_ARRANCAR = True   (por defecto)
+    True  -> al arrancar se vacia la copia: la primera lectura se
+             guarda en silencio y no se avisa de nada ocurrido
+             mientras el programa estaba apagado.
+    False -> al arrancar se recupera la copia anterior y SI se
+             avisa de lo que haya cambiado mientras estaba apagado.
+
+
 =====================================================================
  Api.py - RUTAS (lo que usan otros programas)
 =====================================================================
 Direccion base: http://127.0.0.1:8000
- 
+
 GET /terremotos
   Pide      : nada
-  Devuelve  : lista con TODOS los terremotos, del mas reciente al
-              mas antiguo. [] si aun no hay datos.
+  Devuelve  : un sobre con la lista y la frescura de los datos (RD-06):
+              {"generated": "...", "stale": false, "edad_s": 12.3,
+               "n": 20, "eventos": [ ... ]}
+              "eventos" va del mas reciente al mas antiguo ([] si aun
+              no hay datos). "stale" es true si la ultima lectura del
+              ROA fallo, si el ROA lo marca asi o si hace mas de 10
+              minutos que no se lee: la app lo usa para avisar de que
+              lo que se ve puede no estar al dia.
   Usar para : mostrar el listado al abrir la pantalla.
- 
+
 GET /notificaciones
   Pide      : nada
-  Devuelve  : lista con los terremotos NUEVOS (o con magnitud
-              corregida) desde la ultima vez que se pidio.
+  Devuelve  : lista de AVISOS. Hay un aviso cuando:
+                - llega un terremoto nuevo                -> "nuevo"
+                - un terremoto ya visto, revisado, cambia de
+                  magnitud de forma apreciable (RF-20,
+                  al menos DELTA_APRECIABLE = 0.2)         -> "magnitud_modificada"
               [] si no hay novedades (lo normal).
-  OJO       : al consultarla la lista se vacia: cada aviso se
-              entrega una sola vez.
+  OJO       : devuelve TODOS los avisos acumulados de una vez y justo
+              despues se vacia. Cada aviso se entrega una sola vez, a
+              quien pregunte primero.
   Usar para : preguntar cada 5-10 s y mostrar una notificacion por
-              cada elemento recibido.
- 
+              cada aviso recibido.
+
+  Cada aviso es un terremoto con dos lineas extra al principio:
+    "motivo"             "nuevo" o "magnitud_modificada"
+    "magnitud_anterior"  magnitud de antes (null si es nuevo)
+
+  Ejemplo de aviso por cambio de magnitud:
+  {
+    "motivo": "magnitud_modificada",
+    "magnitud_anterior": 2.1,
+    "identificador": "roa2026xhbv",
+    "fechaHoraUTC": "2026-11-24T14:19:42.722000+00:00",
+    "latitud": 37.7335,
+    "longitud": -6.6568,
+    "profundidad": 10.0,
+    "magnitud": 3.4,
+    "tipoMagnitud": "M",
+    "zona": "Andalucia occidental",
+    "revisado": true,
+    "ultimaModificacion": "2026-11-24T15:00:00+00:00"
+  }
+
+  Si cambia un dato que no es la magnitud (p. ej. la zona), o la
+  magnitud cambia menos de 0.2, NO hay aviso, pero /terremotos ya
+  muestra el dato actualizado.
+
 POST /actualizar
   Pide      : nada
   Devuelve  : {"nuevos_detectados": 1, "terremotos": [ ... ]}
               (0 y [] si no hay novedades o falla la lectura)
+              Los terremotos son los nuevos o con cambio apreciable.
   Usar para : forzar una lectura ya, sin esperar el intervalo.
               Es POST: desde el navegador se prueba en /docs.
- 
-Cada terremoto en las respuestas tiene esta forma:
-  {
-    "identificador": "roa2026xhbv",
-    "fechaHoraUTC": "2026-11-24T14:19:42.722000Z",
-    "latitud": 37.7335,
-    "longitud": -6.6568,
-    "profundidad": 10.0,
-    "magnitud": 2.1,
-    "tipoMagnitud": "M",
-    "zona": "Andalucia occidental",
-    "revisado": false,
-    "ultimaModificacion": "2026-11-24T14:21:50Z"
-  }
- 
- 
+
+Cada terremoto en "eventos" de /terremotos y en /actualizar tiene la
+misma forma que el ejemplo de arriba, sin las lineas "motivo" y
+"magnitud_anterior".
+
+
 =====================================================================
  logica.py - LO QUE PUEDE USAR OTRO MODULO PYTHON
 =====================================================================
   import logica
- 
+
 logica.actualizar()
   Pide      : nada
   Devuelve  : lista de Terremoto con las novedades de esta lectura
-              (nuevos + magnitud cambiada). [] si no hay novedades,
+              (nuevos + cambio apreciable). [] si no hay novedades,
               si falla la descarga o si es la primera carga.
   Que hace  : descarga el servidor externo y actualiza los datos.
-              Es lo que usan /actualizar y la lectura automatica.
- 
+              Los avisos para /notificaciones se generan solos y, si
+              Firebase esta configurado, tambien se envia el push.
+
+logica.vaciar_copia()
+  Que hace  : reinicio limpio. Vacia el archivo copia_eventos.json y
+              toda la memoria (historial, avisos pendientes...).
+              La siguiente lectura se guarda en silencio, asi que no
+              se notifica nada falso. Api.py la llama al arrancar si
+              VACIAR_COPIA_AL_ARRANCAR es True; tambien se puede
+              llamar en cualquier momento.
+
 logica.historial
   Lista de Terremoto, del mas reciente al mas antiguo (solo leer).
- 
+
 logica.pendientes_notificar
-  Lista de Terremoto aun no entregados como notificacion (solo leer;
+  Lista de avisos (diccionarios con "motivo", "magnitud_anterior" y
+  los datos del terremoto) aun no entregados (solo leer;
   /notificaciones es quien la vacia).
- 
+
 Ajustes (se cambian editando el archivo o con variables de entorno):
-  IP, PUERTO              donde esta el servidor externo
-  INTERVALO_SEGUNDOS      cada cuanto lee solo (60 por defecto; se puede
-                          cambiar con la variable de entorno del mismo nombre)
+  IP, PUERTO                 donde esta el servidor externo
+  INTERVALO_SEGUNDOS         cada cuanto lee solo (60 por defecto; se
+                             puede cambiar con la variable de entorno
+                             del mismo nombre)
+  VACIAR_COPIA_AL_ARRANCAR   True/False (ver "Arranque limpio")
 
 
 =====================================================================
@@ -101,6 +146,6 @@ por consola ("[avisos] FCM desactivado").
 
 La clave de servicio NO se sube al repositorio (RNF-16). La guia
 completa esta en docs/alta_firebase.md.
- 
+
 El resto de funciones de logica.py son internas: Api.py ya las
 llama al arrancar, no hace falta usarlas.

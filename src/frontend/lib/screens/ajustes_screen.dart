@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/resources/domain/gestor_app.dart';
 import 'package:frontend/resources/models/modelos.dart';
+import 'package:frontend/resources/location/servicio_ubicacion.dart';
 import 'package:frontend/resources/theme/app_theme.dart';
 import 'package:frontend/screens/info_screen.dart';
 
@@ -128,10 +129,29 @@ class AjustesPage extends StatelessWidget {
               ]),
               grupo('Privacidad', [
                 SwitchListTile(
-                    title: const Text('Usar mi ubicación (pendiente)'),
-                    subtitle: const Text('La integración del permiso y del GPS se realizará más adelante'),
+                    title: const Text('Usar mi ubicación'),
+                    subtitle: Text(c.ubicacion
+                        ? 'Se usa solo en tu móvil para marcarte en el mapa y calcular distancias. No se envía.'
+                        : 'Para ver a qué distancia ha sido cada terremoto y dónde estás en el mapa.'),
                     value: c.ubicacion,
-                    onChanged: (v) => gestor.cambiar(() => c.ubicacion = v)),
+                    onChanged: (v) async {
+                      if (!v) {
+                        gestor.desactivarUbicacion();
+                        return;
+                      }
+                      final mensajes = ScaffoldMessenger.of(context);
+                      final estado = await gestor.activarUbicacion();
+                      if (estado != EstadoUbicacion.disponible) {
+                        mensajes.showSnackBar(SnackBar(
+                          content: Text(textoEstadoUbicacion(estado)),
+                          action: estado == EstadoUbicacion.permisoBloqueado
+                              ? SnackBarAction(
+                                  label: 'Ajustes',
+                                  onPressed: gestor.proveedorUbicacion.abrirAjustes)
+                              : null,
+                        ));
+                      }
+                    }),
                 ListTile(
                   title: const Text('Aviso legal'),
                   trailing: const Icon(Icons.chevron_right),

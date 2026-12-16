@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:frontend/resources/models/modelos.dart';
 import 'package:frontend/resources/data/servicio_web_roa.dart';
 import 'package:frontend/resources/notifications/servicio_avisos.dart';
+import 'package:frontend/resources/location/servicio_ubicacion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/widgets.dart';
 
@@ -15,6 +16,15 @@ class GestorApp extends ChangeNotifier {
 
   /// Suscripción a los topics de avisos (FCM).
   final ServicioAvisos avisos = ServicioAvisos();
+  /// Quien obtiene la ubicación del móvil. No es `final` para que las pruebas
+  /// puedan poner uno falso.
+  ProveedorUbicacion proveedorUbicacion = ProveedorGeolocator();
+
+  /// Última posición del usuario, solo en memoria: no se guarda en
+  /// disco ni se envía. Es `null` si no la ha activado.
+  PosicionUsuario? posicionUsuario;
+  
+  EstadoUbicacion estadoUbicacion = EstadoUbicacion.desactivada;
 
   List<Terremoto> _cache = [];
   List<EstacionSismica> estaciones = [];
@@ -153,8 +163,37 @@ class GestorApp extends ChangeNotifier {
   Future<void> enviarRespuesta(RespuestaSentido r) =>
       _servicio.enviarRespuesta(r);
 
+
+  /// Pide la ubicacion solo cuando el usuario lo pide
+  /// Si sale bien, activa el ajuste y guarda la posicion
+  Future<EstadoUbicacion> activarUbicacion() async {
+    final r = await proveedorUbicacion.obtener();
+    estadoUbicacion = r.estado;
+    if (r.estado == EstadoUbicacion.disponible) {
+      posicionUsuario = r.posicion;
+      config.ubicacion = true;
+    } else {
+      posicionUsuario = null;
+      config.ubicacion = false;
+    }
+    notifyListeners();
+    return r.estado;
+  }
+
+  /// Apaga la ubicación y **olvida** la posición.
+  void desactivarUbicacion() {
+    posicionUsuario = null;
+    estadoUbicacion = EstadoUbicacion.desactivada;
+    config.ubicacion = false;
+    notifyListeners();
+  }
+
+  /// Distancia en km del usuario al epicentro o `null` si no ha dado la
+  /// ubicación (entonces la ficha simplemente no enseña la distancia).
   double? distanciaKm(Terremoto q) {
-    return null;
+    final p = posicionUsuario;
+    if (!config.ubicacion || p == null) return null;
+    return distanciaEntreKm(p.lat, p.lon, q.lat, q.lon);
   }
 }
 

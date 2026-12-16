@@ -116,8 +116,12 @@ Lo que ya funciona y está probado en un móvil real:
   desplazamiento.
 - **APK** instalable para probar (`es.uca.sismo`, Android 7+).
 
-Pendiente: ubicación del usuario (RF-09, RF-13), estaciones reales (RF-10),
-avisos por zona (RF-17), iPhone y firma de publicación.
+**Ubicación del usuario** (RF-09, RF-13), opcional: te marca en el mapa y la ficha
+  dice a qué distancia ha sido el terremoto. Se pide solo si la activas, es aproximada,
+  vive solo en memoria y nunca se envía (RNF-13). *Pendiente de probar en móvil real.*
+
+Pendiente: estaciones reales (RF-10), avisos por zona (RF-17), iPhone y firma de
+publicación.
 
 El detalle de los últimos cambios, con el porqué de cada uno, está en
 `docs/cambios_2026-12-02.md`.

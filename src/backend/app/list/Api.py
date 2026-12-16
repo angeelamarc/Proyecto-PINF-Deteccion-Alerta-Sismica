@@ -17,7 +17,12 @@ import logica
 # el bucle que lee el origen cada X segundos en segundo plano.
 @asynccontextmanager
 async def al_arrancar(app: FastAPI):
-    logica.cargar_copia()
+    # Según VACIAR_COPIA_AL_ARRANCAR (en logica.py) se empieza de cero o se
+    # recupera la copia anterior.
+    if logica.VACIAR_COPIA_AL_ARRANCAR:
+        logica.vaciar_copia()
+    else:
+        logica.cargar_copia()
     threading.Thread(target=logica.bucle_automatico, daemon=True).start()
     yield
 
@@ -48,8 +53,10 @@ def listar_terremotos():
 
 @app.get("/notificaciones")
 def obtener_notificaciones():
-    # CAMBIO: se coge el candado para no perder terremotos si el bucle
-    # automático añade uno justo mientras copiamos y vaciamos la lista.
+    # Cada elemento es un aviso con las líneas "motivo" ("nuevo" o
+    # "magnitud_modificada") y "magnitud_anterior".
+    # Se coge el candado para no perder avisos si el bucle automático añade uno
+    # justo mientras copiamos y vaciamos la lista.
     with logica.candado:
         alertas = list(logica.pendientes_notificar)
         logica.pendientes_notificar.clear()
